@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>AR MANUAL ASSISTENT</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>AR MANUAL ASSISTENT</title>
+    <style>
+        :root { 
+            --ar-theme: #00e676; 
+            --panel-bg: #1e1e1e; 
+            --input-bg: #000; 
+            --ai-glow: #03a9f4; 
+            --danger: #f44336;
+            --student-mode: #ff9800;
+        }
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background: #0f0f0f; color: #eee; 
+            margin: 0; padding: 20px; 
+            display: flex; flex-direction: column; align-items: center; 
+        }
+        
+        .layout { 
+            display: flex; gap: 20px; max-width: 1250px; 
+            background: #252525; padding: 25px; border-radius: 15px; 
+            border: 1px solid #444; 
+        }
+        
+        canvas { 
+            background: #000; border: 2px solid #333; border-radius: 8px; 
+            box-shadow: 0 0 15px rgba(3, 169, 244, 0.2); 
+        }
+        .label { 
+            background: #333; padding: 8px; font-size: 12px; font-weight: bold; 
+            text-align: center; color: var(--ai-glow); border-radius: 6px 6px 0 0; 
+        }
+
+        .ar-panel { 
+            width: 420px; background: var(--panel-bg); padding: 20px; 
+            border-radius: 12px; border: 1px solid var(--ai-glow); 
+            height: 90vh; overflow-y: auto; scrollbar-width: thin;
+        }
+        .section { 
+            margin-bottom: 15px; padding: 12px; 
+            background: rgba(3, 169, 244, 0.05); border-radius: 8px; border: 1px solid #333; 
+        }
+        h3 { 
+            margin: 0 0 12px 0; font-size: 13px; color: var(--ai-glow); 
+            text-transform: uppercase; border-bottom: 1px solid #444; padding-bottom: 5px; 
+        }
+        
+        .field { margin-bottom: 10px; }
+        label { display: block; font-size: 10px; color: #888; font-weight: bold; margin-bottom: 3px; }
+        select, input[type=range], input[type=number] { 
+            width: 100%; background: var(--input-bg); color: #fff; 
+            border: 1px solid #444; padding: 6px; border-radius: 4px; font-size: 11px; box-sizing: border-box;
+        }
+        .val-indicator { float: right; color: var(--ar-theme); font-family: monospace; }
+
+        .auto-box { 
+            background: #000; padding: 12px; border-radius: 8px; 
+            border: 1px solid var(--student-mode); margin-top: 10px; 
+        }
+        .rec-item { 
+            display: flex; justify-content: space-between; padding: 5px 0; 
+            border-bottom: 1px solid #222; font-size: 11px; align-items: center;
+        }
+        .rec-val { color: var(--ar-theme); font-weight: bold; font-family: monospace; }
+        .tech-highlight { color: #ff9800; font-weight: 800; border: 1px solid #ff9800; padding: 2px 5px; border-radius: 3px; }
+
+        /* Status Pills */
+        .status-pill { padding: 2px 8px; border-radius: 10px; font-size: 9px; font-weight: bold; }
+        .pill-ok { background: rgba(0, 230, 118, 0.2); color: var(--ar-theme); border: 1px solid var(--ar-theme); }
+        .pill-fail { background: rgba(244, 67, 54, 0.2); color: var(--danger); border: 1px solid var(--danger); }
+
+        .warning-box { 
+            background: rgba(244, 67, 54, 0.1); border: 1px solid var(--danger); 
+            color: #ff8a80; padding: 10px; margin-top: 10px; font-size: 10px; 
+            display: none; border-radius: 5px; line-height: 1.3; white-space: pre-line;
+        }
+
+        .btn-shoot { 
+            width: 100%; padding: 15px; background: var(--student-mode); 
+            color: white; border: none; border-radius: 8px; font-weight: bold; 
+            cursor: pointer; font-size: 14px; margin-top: 15px; text-transform: uppercase; 
+        }
+        .btn-shoot:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .stamp { 
+            font-size: 28px; font-weight: 900; display: none; padding: 8px 25px; 
+            transform: rotate(-8deg); margin: 20px auto; text-align: center; width: fit-content; 
+        }
+        .stamp-acc { border: 5px solid var(--ar-theme); color: var(--ar-theme); }
+        .stamp-rej { border: 5px solid var(--danger); color: var(--danger); }
+
+        .credit-text {
+            margin-top: 25px; font-size: 11px; color: #666; letter-spacing: 1px;
+            text-align: center; font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+
+<h2 style="margin: 0 0 20px 0; color: var(--student-mode); text-transform: uppercase; letter-spacing: 1px;">AR MANUAL ASSISTENT</h2>
+
+<div class="layout">
+    <div style="display:flex; flex-direction:column; gap:15px;">
+        <div>
+            <div class="label">LIVE GEOMETRY PREVIEW (X-SECTION)</div>
+            <canvas id="setupCanvas" width="550" height="380"></canvas>
+        </div>
+        <div>
+            <div class="label">RADIOGRAPH RESULT (FILM SIMULATION)</div>
+            <canvas id="filmCanvas" width="550" height="130"></canvas>
+        </div>
+    </div>
+
+    <div class="ar-panel" style="border-color: var(--student-mode);">
+        <!-- 1. Specimen & Source Baseline (Diberikan ke Mahasiswa) -->
+        <div class="section" style="background: rgba(255, 152, 0, 0.05);">
+            <h3>1. Geometri & Sumber Radiasi (Soal)</h3>
+            <div class="field">
+                <label>Bentuk Benda Uji</label>
+                <select id="specimenForm" onchange="updateSetupVisual()">
+                    <option value="plate">Flat Plate (Butt Weld)</option>
+                    <option value="pipe">Cylindrical Pipe</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>Tebal Dinding (mm) <span class="val-indicator" id="lThick">15</span></label>
+                <input type="range" id="thick" min="2" max="100" value="15" oninput="updateSetupVisual()">
+            </div>
+            <div id="pipeOption" style="display:none;">
+                <div class="field">
+                    <label>Diameter Pipa (Inch) <span class="val-indicator" id="lDia">4</span></label>
+                    <input type="range" id="dia" min="1" max="40" value="4" oninput="updateSetupVisual()">
+                </div>
+            </div>
+            <div class="field">
+                <label>Radiation Source</label>
+                <select id="sourceType" onchange="updateSetupVisual()">
+                    <option value="1.0" data-f="3.0">Iridium-192 (Gamma) [Focal: 3.0mm]</option>
+                    <option value="2.8" data-f="5.0">Cobalt-60 (Gamma) [Focal: 5.0mm]</option>
+                    <option value="0.5" data-f="1.2">X-Ray (300kV) [Focal: 1.2mm]</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>Current Activity (Ci) / mA <span class="val-indicator" id="lCi">50</span></label>
+                <input type="range" id="ci" min="1" max="150" value="50" oninput="updateSetupVisual()">
+            </div>
+        </div>
+
+        <!-- 2. Lembar Jawaban Mahasiswa (Input Manual) -->
+        <div class="section" style="background: rgba(3, 169, 244, 0.05); border-color: var(--ai-glow);">
+            <h3 style="color: var(--ai-glow);">2. Input Parameter Manual (Jawaban Anda)</h3>
+            
+            <div class="field">
+                <label>Pilih Teknik Penyinaran</label>
+                <select id="mTech">
+                    <option value="SWSI">SWSI (Single Wall Single View)</option>
+                    <option value="DWSI">DWSI (Double Wall Single View)</option>
+                    <option value="DWDI">DWDI (Double Wall Double View - Ellipse)</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label>Jarak Sumber ke Film - SFD (mm)</label>
+                <input type="number" id="mSFD" placeholder="Contoh: 500" min="10">
+            </div>
+
+            <div class="field">
+                <label>Waktu Paparan - Exposure Time (Detik)</label>
+                <input type="number" id="mTime" placeholder="Contoh: 45" min="1">
+            </div>
+
+            <div class="field">
+                <label>Pemilihan Kelas Film (ASTM E94)</label>
+                <select id="mFilm">
+                    <option value="Class 1">Class 1 (High Contrast, Ultra Fine Grain)</option>
+                    <option value="Class 2">Class 2 (Standard Fine Grain, Fast)</option>
+                    <option value="Special">Special Class (Tebal Ekstrim)</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label>Pemilihan Set IQI Wires (ASTM E747)</label>
+                <select id="mIqi">
+                    <option value="SET A">SET A (Wire 1 sampai 6)</option>
+                    <option value="SET B">SET B (Wire 7 sampai 12)</option>
+                    <option value="SET C">SET C (Wire 13 sampai 18)</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Evaluasi Hasil Praktikum -->
+        <div class="auto-box">
+            <h4 style="margin:0 0 10px 0; font-size:12px; color:var(--student-mode)">Hasil Evaluasi Dosen/Sistem:</h4>
+            <div class="rec-item"><span>Status Teknik:</span> <span id="vTech" class="status-pill">--</span></div>
+            <div class="rec-item"><span>Status Jarak (Ug):</span> <span id="vUg" class="status-pill">--</span></div>
+            <div class="rec-item"><span>Kerapatan Film (Density):</span> <span id="vDensity" class="status-pill">--</span></div>
+            <div class="rec-item"><span>Pemilihan IQI:</span> <span id="vIqi" class="status-pill">--</span></div>
+            
+            <div id="warnBox" class="warning-box"></div>
+        </div>
+
+        <button class="btn-shoot" id="shootBtn" onclick="evaluatePractice()">Uji Paparan (Expose)</button>
+        <div id="accStamp" class="stamp stamp-acc">ACCEPTED</div>
+        <div id="rejStamp" class="stamp stamp-rej">REJECTED</div>
+    </div>
+</div>
+
+<div class="credit-text">create by Asrafi,ST.rT Polibatam</div>
+
+<script>
+    const sCtx = document.getElementById('setupCanvas').getContext('2d');
+    const fCtx = document.getElementById('filmCanvas').getContext('2d');
+    let state = {};
+    let isExposing = false;
+
+    function updateSetupVisual() {
+        if(isExposing) return;
+        
+        const form = document.getElementById('specimenForm').value;
+        const thick = parseFloat(document.getElementById('thick').value);
+        const diaInch = parseFloat(document.getElementById('dia').value);
+        const ci = parseFloat(document.getElementById('ci').value);
+        const diaMm = diaInch * 25.4;
+
+        document.getElementById('lThick').innerText = thick;
+        document.getElementById('lCi').innerText = ci;
+        document.getElementById('lDia').innerText = diaInch;
+        document.getElementById('pipeOption').style.display = (form === 'pipe') ? 'block' : 'none';
+
+        let inputSFD = parseFloat(document.getElementById('mSFD').value) || 300;
+
+        sCtx.clearRect(0,0,550,380);
+        const cx = 275, cy = 250, sc = 0.5;
+
+        sCtx.strokeStyle = "#666"; sCtx.lineWidth = 2;
+        if (form === 'plate') {
+            sCtx.fillStyle = "#333";
+            sCtx.fillRect(cx-120, cy, 240, thick * sc);
+        } else {
+            const r = (diaMm / 2) * sc;
+            sCtx.beginPath(); sCtx.arc(cx, cy, r, 0, Math.PI*2); sCtx.stroke();
+            sCtx.beginPath(); sCtx.arc(cx, cy, r - (thick * sc), 0, Math.PI*2); sCtx.stroke();
+        }
+
+        let sy = cy - (inputSFD * sc);
+        if (sy < 10) sy = 10; 
+        
+        sCtx.fillStyle = "yellow";
+        sCtx.beginPath(); r = 8; sCtx.arc(cx, sy, r, 0, 7); sCtx.fill();
+        
+        sCtx.setLineDash([5, 5]);
+        sCtx.strokeStyle = "rgba(255, 152, 0, 0.4)";
+        sCtx.beginPath(); sCtx.moveTo(cx, sy); sCtx.lineTo(cx-140, cy+100);
+        sCtx.moveTo(cx, sy); sCtx.lineTo(cx+140, cy+100); sCtx.stroke();
+        sCtx.setLineDash([]);
+
+        state = { form, thick, diaMm, ci, inputSFD };
+    }
+
+    document.getElementById('mSFD').addEventListener('input', updateSetupVisual);
+
+    function evaluatePractice() {
+        if(isExposing) return;
+
+        const sourceBox = document.getElementById('sourceType');
+        const fSize = parseFloat(sourceBox.options[sourceBox.selectedIndex].dataset.f);
+        const sFact = parseFloat(sourceBox.value);
+
+        const studentTech = document.getElementById('mTech').value;
+        const studentSFD = parseFloat(document.getElementById('mSFD').value);
+        const studentTime = parseFloat(document.getElementById('mTime').value);
+        const studentFilm = document.getElementById('mFilm').value;
+        const studentIqi = document.getElementById('mIqi').value;
+
+        if(!studentSFD || !studentTime) {
+            alert("Harap masukkan parameter SFD dan Waktu Paparan terlebih dahulu untuk melakukan pengujian!");
+            return;
+        }
+
+        isExposing = true;
+        const btn = document.getElementById('shootBtn');
+        const acc = document.getElementById('accStamp');
+        const rej = document.getElementById('rejStamp');
+        
+        btn.disabled = true;
+        acc.style.display = "none";
+        rej.style.display = "none";
+
+        let trueTech, truePen, targetTime, trueIqi;
+        
+        if (state.form === 'plate') {
+            trueTech = "SWSI";
+            truePen = state.thick;
+        } else {
+            if ((state.diaMm / 25.4) <= 3.5) {
+                trueTech = "DWDI";
+                truePen = state.thick * 2;
+            } else {
+                trueTech = "DWSI"; 
+                truePen = state.thick;
+            }
+        }
+
+        const calcUg = (fSize * state.thick) / (studentSFD - state.thick);
+        const ugLimit = (state.thick <= 50) ? 0.51 : (state.thick <= 75) ? 0.76 : 1.02;
+        const isUgValid = calcUg <= ugLimit && studentSFD >= (state.thick * 2);
+
+        targetTime = (1.8 * Math.pow(studentSFD, 2) * sFact * (truePen/10)) / (state.ci * 2200);
+        trueIqi = (truePen <= 19) ? "SET A" : (truePen <= 38) ? "SET B" : "SET C";
+
+        let techCorrect = (studentTech === trueTech) || (trueTech === "DWSI" && studentTech === "SWSI"); 
+        let ugCorrect = isUgValid;
+        
+        let timeRatio = studentTime / targetTime;
+        let densityStatus = "IDEAL";
+        
+        if (timeRatio < 0.75) {
+            densityStatus = "UNDER-EXPOSURE (TERLALU TERANG)";
+        } else if (timeRatio > 1.35) {
+            densityStatus = "OVER-EXPOSURE (TERLALU GELAP)";
+        }
+
+        let iqiCorrect = (studentIqi === trueIqi);
+
+        let b = 0;
+        let maxDarkness = 140; 
+        if(densityStatus.includes("UNDER")) maxDarkness = 40;  
+        if(densityStatus.includes("OVER")) maxDarkness = 230;  
+
+        let timer = setInterval(() => {
+            sCtx.fillStyle = "rgba(255, 152, 0, 0.08)";
+            sCtx.fillRect(0,0,550,380);
+
+            fCtx.fillStyle = `rgb(${b},${b},${b})`; fCtx.fillRect(0,0,550,130);
+            if(b < maxDarkness) b += 4;
+            
+            if(b >= maxDarkness || b >= 255) {
+                clearInterval(timer);
+                isExposing = false;
+                btn.disabled = false;
+
+                displayStatus('vTech', techCorrect);
+                displayStatus('vUg', ugCorrect);
+                
+                const dPill = document.getElementById('vDensity');
+                dPill.innerText = densityStatus;
+                dPill.className = "status-pill " + (densityStatus === "IDEAL" ? "pill-ok" : "pill-fail");
+
+                displayStatus('vIqi', iqiCorrect);
+
+                let feedbackText = "📝 CATATAN RUMUS EVALUASI PRAKTIKUM:\n";
+                feedbackText += `1. KETAJAMAN GEOMETRIS (Ug):\n`;
+                feedbackText += `   • Rumus: Ug = (F × d) / D\n`;
+                feedbackText += `   • Perhitungan: (${fSize}mm × ${state.thick}mm) / (${studentSFD}mm - ${state.thick}mm) = ${calcUg.toFixed(3)} mm\n`;
+                feedbackText += `   • Batas ASME: Maksimum ${ugLimit} mm. Hasil Anda: [${ugCorrect ? 'MEMENUHI' : 'GAGAL/BURAM'}]\n\n`;
+
+                feedbackText += `2. WAKTU PAPARAN (Exposure Time):\n`;
+                feedbackText += `   • Rumus: T = (1.8 × SFD² × α × [Penetrasi/10]) / (Ci × 2200)\n`;
+                feedbackText += `   • Perhitungan Teoritis: (1.8 × ${studentSFD}² × ${sFact} × [${truePen}/10]) / (${state.ci} × 2200)\n`;
+                feedbackText += `   • Hasil Ideal: Kisaran ±${Math.ceil(targetTime)} detik. Input Anda: ${studentTime} detik [${densityStatus}]\n\n`;
+
+                feedbackText += `3. KELOMPOK KAWAT PENETRAMETER (IQI):\n`;
+                feedbackText += `   • Aturan ASTM E747: Tebal tembus nominal ${truePen.toFixed(1)} mm mewajibkan kelompok ${trueIqi}.\n`;
+                feedbackText += `   • Pilihan Anda: ${studentIqi} [${iqiCorrect ? 'BENAR' : 'SALAH'}]\n`;
+
+                const warnBox = document.getElementById('warnBox');
+                warnBox.innerText = feedbackText;
+                warnBox.style.display = "block";
+
+                fCtx.fillStyle = `rgb(${maxDarkness},${maxDarkness},${maxDarkness})`;
+                fCtx.fillRect(0,0,550,130);
+
+                fCtx.fillStyle = "rgba(255,255,255,0.15)";
+                if(ugCorrect) {
+                    if(studentTech === "DWDI") { fCtx.beginPath(); fCtx.ellipse(275, 65, 200, 25, 0, 0, Math.PI*2); fCtx.fill(); }
+                    else { fCtx.fillRect(0, 50, 550, 30); }
+                } else {
+                    fCtx.fillStyle = "rgba(255,255,255,0.06)";
+                    for(let offset=0; offset<15; offset++) { fCtx.fillRect(0, 43+offset, 550, 45-(offset*2)); }
+                }
+
+                fCtx.fillStyle = "rgba(0,0,0,0.25)"; fCtx.fillRect(50, 30, 40, 70);
+                for(let i=0; i<6; i++) {
+                    let visibility = (densityStatus === "IDEAL") ? 0.6 : 0.1;
+                    fCtx.strokeStyle = `rgba(255,255,255,${visibility})`;
+                    fCtx.lineWidth = 0.4 + i;
+                    fCtx.beginPath(); fCtx.moveTo(55+(i*6), 35); fCtx.lineTo(55+(i*6), 95); fCtx.stroke();
+                }
+
+                fCtx.fillStyle = "rgba(255,255,255,0.6)";
+                fCtx.font = "bold 9px Courier New";
+                fCtx.fillText("POLIBATAM PRACTICUM", 400, 25);
+                fCtx.fillText("STUDENT TECH: " + studentTech, 400, 40);
+                fCtx.fillText("INPUT SFD   : " + studentSFD + "mm", 400, 55);
+                fCtx.fillText("FILM TYPE   : " + studentFilm, 400, 70);
+
+                if(techCorrect && ugCorrect && (densityStatus === "IDEAL") && iqiCorrect) {
+                    acc.style.display = "block";
+                } else {
+                    rej.style.display = "block";
+                }
+
+                updateSetupVisual(); 
+            }
+        }, 30);
+    }
+
+    function displayStatus(elementId, isOk) {
+        const el = document.getElementById(elementId);
+        el.innerText = isOk ? "BENAR" : "SALAH";
+        el.className = "status-pill " + (isOk ? "pill-ok" : "pill-fail");
+    }
+
+    updateSetupVisual();
+</script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
